@@ -25,6 +25,9 @@
 #include <string>
 #include <assert.h>
 #include <iostream>
+#include <fstream>
+#include <iterator>
+#include <vector>
 #include <functional>
 #include "steganography.h"
 #include "CImg.h"
@@ -182,5 +185,91 @@ namespace steg {
 
     }
 
+
+    void StegCoding::encode_binary_image(const std::string &name,
+                                         const std::string &binary_image) {
+        // 1. Get Extension
+        std::string ext = "";
+        size_t dotPos = binary_image.find_last_of(".");
+        if (dotPos != std::string::npos) {
+            ext = binary_image.substr(dotPos); // includes dot, e.g. ".gif"
+        }
+
+        // 2. Prepare Header: <EXT>.gif</EXT>
+        std::string header = "<EXT>" + ext + "</EXT>";
+
+        // 3. Read File
+        std::ifstream file(binary_image, std::ios::binary);
+        if (!file) {
+            std::cerr << "Error: Could not open file " << binary_image << std::endl;
+            return;
+        }
+        std::vector<unsigned char> buffer(std::istreambuf_iterator<char>(file), {});
+        std::string file_content(buffer.begin(), buffer.end());
+        file.close();
+
+        // 4. Combine
+        std::string full_payload = header + file_content;
+
+        // 5. Encode
+        LSB_encode(name, full_payload);
+        std::cout << "[DEBUG] Encoded file with extension header: " << header << std::endl;
+    }
+
+    std::string StegCoding::decode_binary_image(const std::string &name,
+                                                const std::string &binary_image_out_base) {
+        // 1. Decode full payload
+        std::string payload = LSB_decode(name);
+
+        // 2. Parse Header
+        std::string ext = "";
+        std::string file_content = payload;
+
+        std::string startTag = "<EXT>";
+        std::string endTag = "</EXT>";
+
+        size_t startPos = payload.find(startTag);
+        size_t endPos = payload.find(endTag);
+
+        if (startPos == 0 && endPos != std::string::npos) {
+            // Found extension
+            ext = payload.substr(startPos + startTag.length(), endPos - (startPos + startTag.length()));
+            file_content = payload.substr(endPos + endTag.length());
+            std::cout << "[DEBUG] Detected extension: " << ext << std::endl;
+        } else {
+            std::cout << "[WARN] No extension header found. Saving as raw." << std::endl;
+        }
+
+        // 3. Determine Final Filename
+        std::string final_filename = binary_image_out_base;
+        if (!ext.empty()) {
+             // Basic check to see if output filename already has it
+             if (final_filename.length() < ext.length() ||
+                 final_filename.substr(final_filename.length() - ext.length()) != ext) {
+                     final_filename += ext;
+             }
+        }
+
+        // 4. Write File
+        std::ofstream file(final_filename, std::ios::binary);
+        if (!file) {
+            std::cerr << "Error: Could not open output file " << final_filename << std::endl;
+            return "";
+        }
+        file.write(file_content.data(), file_content.size());
+        file.close();
+
+        return final_filename;
+    }
+
+    void StegCoding::convert_image_format(const std::string &input,
+                                          const std::string &output) {
+        try {
+            CImg<unsigned char> img(input.c_str());
+            img.save(output.c_str());
+        } catch (const cimg_library::CImgIOException &e) {
+            std::cerr << "[Warning] Image conversion failed for " << input << ": " << e.what() << "\n";
+        }
+    }
 
 }

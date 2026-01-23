@@ -799,12 +799,19 @@ namespace steg {
          ***********************************************/
         static std::string LSB_decode_magic_sq(const std::string &name);
 
+        // Encodes a binary file (image/doc) into the carrier image.
+        // It now embeds the original file extension so decoding is safer.
         static void encode_binary_image(const std::string &name,
                                         const std::string &binary_image);
 
-        static void decode_binary_image(const std::string &name,
-                                        const std::string &binary_image);
+        // Decodes the extracted binary data to a file.
+        // Returns the final filename used (including the detected extension).
+        static std::string decode_binary_image(const std::string &name,
+                                               const std::string &base_output_name);
 
+        // Helper to convert formats (e.g. PBM to PNG) for visualization
+        static void convert_image_format(const std::string &input, 
+                                         const std::string &output);
 
     };
 
