@@ -9,7 +9,62 @@ void print_header() {
     std::cout << "============================================\n";
 }
 
-int main() {
+int main(int argc, char* argv[]) {
+    if (argc > 1) {
+        std::string mode = argv[1];
+        try {
+            if (mode == "encode-text" && argc == 5) {
+                std::string input_image = argv[2];
+                std::string text = argv[3];
+                std::string output_image = argv[4];
+                steg::StegCoding::LSB_encode(input_image, text, output_image);
+                std::cout << "Done! Secret text hidden in '" << output_image << "'.\n";
+                return 0;
+            } else if (mode == "decode-text" && argc == 3) {
+                std::string input_image = argv[2];
+                std::string hidden_msg = steg::StegCoding::LSB_decode(input_image);
+                std::cout << "DECODED MESSAGE: " << hidden_msg << "\n";
+                return 0;
+            } else if (mode == "encode-image" && argc == 5) {
+                std::string input_image = argv[2];
+                std::string secret_image_path = argv[3];
+                std::string output_image = argv[4];
+
+                std::ifstream src(input_image, std::ios::binary);
+                std::ofstream dst(output_image, std::ios::binary);
+                dst << src.rdbuf();
+                src.close();
+                dst.close();
+
+                steg::StegCoding::encode_binary_image(output_image, secret_image_path);
+                std::cout << "Done! Secret image hidden in '" << output_image << "'.\n";
+                return 0;
+            } else if (mode == "decode-image" && argc == 4) {
+                std::string input_image = argv[2];
+                std::string recovered_path = argv[3];
+
+                std::string final_output = steg::StegCoding::decode_binary_image(input_image, recovered_path);
+                std::cout << "Done! Extracted secret saved as '" << final_output << "'.\n";
+
+                if (final_output.find(".pbm") != std::string::npos) {
+                    std::string png_view_path = final_output + ".png";
+                    steg::StegCoding::convert_image_format(final_output, png_view_path);
+                    std::cout << "Visualizing: Converted to '" << png_view_path << "'.\n";
+                }
+                return 0;
+            } else {
+                std::cerr << "Invalid arguments for mode: " << mode << "\n";
+                return 1;
+            }
+        } catch (const std::exception& e) {
+            std::cerr << "ERROR: " << e.what() << "\n";
+            return 1;
+        } catch (...) {
+            std::cerr << "An unknown error occurred.\n";
+            return 1;
+        }
+    }
+
     int choice;
     std::string text, input_image, output_image;
 

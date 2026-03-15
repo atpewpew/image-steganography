@@ -61,3 +61,36 @@ If the executable is missing, run this in your terminal:
 ```bash
 wsl g++ -o steg_app main.cpp src/*.cpp -O2 -Dcimg_display=0 -Dcimg_use_png -lpthread -lpng -lz
 ```
+
+## Faster Path-Free Demo Commands (Recommended)
+
+If you are in the outer folder (`.../Downloads/ImageSteganography-master`) and want to avoid typing long paths each time:
+
+1. Make the helper script executable once:
+
+```bash
+wsl chmod +x demo.sh
+```
+
+Important: use `./demo.sh` (with `./`).
+`wsl demo.sh ...` will fail because Linux does not run current-folder scripts by name unless they are in `PATH`.
+
+2. Build only:
+
+```bash
+wsl ./demo.sh build
+```
+
+3. Build + run app directly:
+
+```bash
+wsl ./demo.sh run
+```
+
+4. Clean executable:
+
+```bash
+wsl ./demo.sh clean
+```
+
+This script automatically enters the correct inner project directory for you.
